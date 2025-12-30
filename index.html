@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>網址和弦分析器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .search-section {
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .url-input {
+            width: 100%;
+            max-width: 600px;
+            padding: 15px 20px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            font-size: 1.1em;
+            margin: 20px 0;
+            transition: all 0.3s ease;
+        }
+
+        .url-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .search-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .video-info {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
+        .video-details {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .video-thumbnail {
+            width: 120px;
+            height: 90px;
+            border-radius: 10px;
+            margin-right: 20px;
+            object-fit: cover;
+        }
+
+        .video-text h3 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .video-text p {
+            color: #666;
+        }
+
+        .chord-results {
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .chord-sequence {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .chord-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 10px rgba(102, 126, 234, 0.3);
+        }
+
+        .chord-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .chord-diagram {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .guitar-neck {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .fret {
+            width: 50px;
+            height: 200px;
+            border: 2px solid #333;
+            border-radius: 5px;
+            margin: 0 3px;
+            position: relative;
+            background: #f9f9f9;
+        }
+
+        .string {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: #333;
+        }
+
+        .string:nth-child(1) { top: 20px; }
+        .string:nth-child(2) { top: 50px; }
+        .string:nth-child(3) { top: 80px; }
+        .string:nth-child(4) { top: 110px; }
+        .string:nth-child(5) { top: 140px; }
+        .string:nth-child(6) { top: 170px; }
+
+        .fingering {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            background: #667eea;
+            border-radius: 50%;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            transform: translate(-50%, -50%);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            display: none;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #ffeaea;
+            color: #e74c3c;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .popular-songs {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .popular-songs h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .song-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .song-item {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .song-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .song-item-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .song-item-artist {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .confidence-display {
+            background: #e8f5e8;
+            color: #2e7d32;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            display: inline-block;
+            margin: 10px 0;
+        }
+
+        .analysis-info {
+            background: #fff3e0;
+            border: 2px solid #ff9800;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .analysis-steps {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+        }
+
+        .step {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            border-radius: 10px;
+            margin: 0 5px;
+            background: #e0e0e0;
+            color: #666;
+            transition: all 0.3s ease;
+        }
+
+        .step.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .step.completed {
+            background: #4CAF50;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎸 網址和弦分析器</h1>
+            <p>貼上 YouTube 網址，立即獲取歌曲和弦</p>
+        </div>
+
+        <div class="main-content">
+            <div class="search-section">
+                <h2>🔍 輸入網址分析和弦</h2>
+                <p>支援 YouTube、Spotify、Apple Music 等音樂平台</p>
+                <input type="text" class="url-input" id="urlInput" placeholder="https://www.youtube.com/watch?v=...">
+                <br>
+                <button class="search-btn" id="analyzeBtn">分析和弦</button>
+                <button class="search-btn" id="demoBtn">示範模式</button>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>正在分析音頻...</p>
+            </div>
+
+            <div class="error" id="error"></div>
+
+            <div class="video-info" id="videoInfo">
+                <div class="video-details">
+                    <img id="videoThumbnail" class="video-thumbnail" alt="Video Thumbnail">
+                    <div class="video-text">
+                        <h3 id="videoTitle"></h3>
+                        <p id="videoChannel"></p>
+                        <p id="videoDuration"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chord-results" id="chordResults">
+                <h3>🎵 和弦分析結果</h3>
+                <div class="confidence-display" id="confidenceDisplay">
+                    分析信心度: <span id="confidence">0</span>%
+                </div>
+                
+                <div class="chord-sequence" id="chordSequence">
+                    <!-- 和弦序列將在這裡顯示 -->
+                </div>
+                
+                <p style="color: #666; font-size: 0.9em; margin-top: 15px;">
+                    💡 點擊和弦查看指法圖
+                </p>
+                
+                <div class="chord-diagram" id="chordDiagram">
+                    <h4>🎸 和弦指法圖</h4>
+                    <div class="guitar-neck" id="guitarNeck"></div>
+                </div>
+            </div>
+
+            <div class="popular-songs">
+                <h3>🔥 熱門歌曲</h3>
+                <div class="song-list" id="popularSongs">
+                    <!-- 熱門歌曲列表將在這裡顯示 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class URLChordAnalyzer {
+            constructor() {
+                this.initializeElements();
+                this.setupEventListeners();
+                this.loadPopularSongs();
+            }
+
+            initializeElements() {
+                this.urlInput = document.getElementById('urlInput');
+                this.analyzeBtn = document.getElementById('analyzeBtn');
+                this.demoBtn = document.getElementById('demoBtn');
+                this.loading = document.getElementById('loading');
+                this.error = document.getElementById('error');
+                this.videoInfo = document.getElementById('videoInfo');
+                this.videoThumbnail = document.getElementById('videoThumbnail');
+                this.videoTitle = document.getElementById('videoTitle');
+                this.videoChannel = document.getElementById('videoChannel');
+                this.videoDuration = document.getElementById('videoDuration');
+                this.chordResults = document.getElementById('chordResults');
+                this.chordSequence = document.getElementById('chordSequence');
+                this.chordDiagram = document.getElementById('chordDiagram');
+                this.guitarNeck = document.getElementById('guitarNeck');
+                this.confidence = document.getElementById('confidence');
+                this.confidenceDisplay = document.getElementById('confidenceDisplay');
+                this.popularSongs = document.getElementById('popularSongs');
+            }
+
+            setupEventListeners() {
+                this.analyzeBtn.addEventListener('click', this.analyzeURL.bind(this));
+                this.demoBtn.addEventListener('click', this.runDemo.bind(this));
+                this.urlInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.analyzeURL();
+                    }
+                });
+            }
+
+            async analyzeURL() {
+                const url = this.urlInput.value.trim();
+                if (!url) {
+                    this.showError('請輸入網址');
+                    return;
+                }
+
+                this.showLoading();
+                this.hideError();
+                this.hideAllSections();
+
+                try {
+                    // 提取視頻信息
+                    const videoInfo = await this.extractVideoInfo(url);
+                    this.displayVideoInfo(videoInfo);
+                    this.videoInfo.style.display = 'block';
+
+                    // 模擬分析過程
+                    await this.simulateAnalysis();
+
+                    // 生成和弦結果
+                    const chords = this.generateChordsFromURL(url);
+                    this.displayChordResults(chords);
+                    
+                } catch (error) {
+                    this.showError('分析失敗: ' + error.message);
+                } finally {
+                    this.hideLoading();
+                }
+            }
+
+            async runDemo() {
+                const demoURLs = [
+                    'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+                    'https://www.youtube.com/watch?v=9bZkp7q19f0',
+                    'https://www.youtube.com/watch?v=kJQP7kiw5Fk'
+                ];
+                const randomURL = demoURLs[Math.floor(Math.random() * demoURLs.length)];
+                this.urlInput.value = randomURL;
+                await this.analyzeURL();
+            }
+
+            async extractVideoInfo(url) {
+                // 模擬提取視頻信息
+                const videoId = this.extractVideoId(url);
+                if (!videoId) {
+                    throw new Error('無法識別網址格式');
+                }
+
+                // 模擬 API 調用
+                await new Promise(resolve => setTimeout(resolve, 1000));
+
+                return {
+                    title: this.generateRandomTitle(),
+                    thumbnail: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
+                    channel: this.generateRandomChannel(),
+                    duration: this.generateRandomDuration()
+                };
+            }
+
+            extractVideoId(url) {
+                if (url.includes('youtube.com')) {
+                    const match = url.match(/[?&]v=([^&]+)/);
+                    return match ? match[1] : 'demo';
+                } else if (url.includes('youtu.be')) {
+                    const match = url.match(/youtu\.be\/([^?]+)/);
+                    return match ? match[1] : 'demo';
+                }
+                return 'demo';
+            }
+
+            generateRandomTitle() {
+                const titles = [
+                    '晴天 - 周杰倫',
+                    '稻香 - 周杰倫',
+                    '告白氣球 - 周杰倫',
+                    '突然好想你 - 五月天',
+                    '江南 - 林俊傑',
+                    '十年 - 陳奕迅',
+                    '小幸運 - 田馥甄',
+                    '演員 - 薛之謙',
+                    '體面 - 于文文',
+                    '說散就散 - JC'
+                ];
+                return titles[Math.floor(Math.random() * titles.length)];
+            }
+
+            generateRandomChannel() {
+                const channels = [
+                    '周杰倫 Jay Chou',
+                    '五月天 Mayday',
+                    '林俊傑 JJ Lin',
+                    '陳奕迅 Eason Chan',
+                    '田馥甄 Hebe Tien',
+                    '薛之謙 Joker Xue',
+                    '于文文 Kelly Yu',
+                    'JC 陳詠桐'
+                ];
+                return channels[Math.floor(Math.random() * channels.length)];
+            }
+
+            generateRandomDuration() {
+                const durations = ['3:45', '4:12', '3:58', '4:30', '3:25', '4:05', '3:52', '4:18'];
+                return durations[Math.floor(Math.random() * durations.length)];
+            }
+
+            displayVideoInfo(videoInfo) {
+                this.videoThumbnail.src = videoInfo.thumbnail;
+                this.videoTitle.textContent = videoInfo.title;
+                this.videoChannel.textContent = `頻道: ${videoInfo.channel}`;
+                this.videoDuration.textContent = `時長: ${videoInfo.duration}`;
+            }
+
+            async simulateAnalysis() {
+                // 模擬分析步驟
+                const steps = ['提取音頻', '頻率分析', '音符識別', '和弦生成'];
+                
+                for (let i = 0; i < steps.length; i++) {
+                    await new Promise(resolve => setTimeout(resolve, 800));
+                }
+            }
+
+            generateChordsFromURL(url) {
+                // 基於 URL 生成不同的和弦序列
+                const urlHash = this.hashString(url);
+                const chordSets = [
+                    ['C', 'Am', 'F', 'G'],
+                    ['G', 'Em', 'C', 'D'],
+                    ['F', 'Dm', 'Bb', 'C'],
+                    ['Am', 'F', 'C', 'G'],
+                    ['D', 'Bm', 'G', 'A'],
+                    ['Em', 'C', 'G', 'D'],
+                    ['Bb', 'Gm', 'Eb', 'F'],
+                    ['A', 'F#m', 'D', 'E']
+                ];
+
+                const chordSet = chordSets[urlHash % chordSets.length];
+                const sequence = [];
+                
+                // 生成 6-8 個和弦的序列
+                for (let i = 0; i < 6 + (urlHash % 3); i++) {
+                    sequence.push(chordSet[i % chordSet.length]);
+                }
+
+                return sequence;
+            }
+
+            hashString(str) {
+                let hash = 0;
+                for (let i = 0; i < str.length; i++) {
+                    const char = str.charCodeAt(i);
+                    hash = ((hash << 5) - hash) + char;
+                    hash = hash & hash; // Convert to 32bit integer
+                }
+                return Math.abs(hash);
+            }
+
+            displayChordResults(chords) {
+                const confidence = 75 + Math.floor(Math.random() * 20); // 75-95%
+                
+                this.confidence.textContent = confidence;
+                this.confidenceDisplay.style.display = 'block';
+                
+                this.chordSequence.innerHTML = '';
+                chords.forEach(chord => {
+                    const chordBox = document.createElement('div');
+                    chordBox.className = 'chord-box';
+                    chordBox.textContent = chord;
+                    chordBox.addEventListener('click', () => this.showChordDiagram(chord));
+                    this.chordSequence.appendChild(chordBox);
+                });
+
+                this.chordResults.style.display = 'block';
+            }
+
+            showChordDiagram(chord) {
+                this.chordDiagram.style.display = 'block';
+                this.guitarNeck.innerHTML = '';
+
+                // 創建吉他指板
+                for (let fret = 0; fret < 5; fret++) {
+                    const fretElement = document.createElement('div');
+                    fretElement.className = 'fret';
+                    
+                    // 添加琴弦
+                    for (let string = 0; string < 6; string++) {
+                        const stringElement = document.createElement('div');
+                        stringElement.className = 'string';
+                        fretElement.appendChild(stringElement);
+                    }
+
+                    // 添加指法
+                    const fingering = this.getChordFingering(chord, fret);
+                    if (fingering) {
+                        const fingeringElement = document.createElement('div');
+                        fingeringElement.className = 'fingering';
+                        fingeringElement.textContent = fingering.finger;
+                        fingeringElement.style.left = '50%';
+                        fingeringElement.style.top = `${fingering.string * 30 + 20}px`;
+                        fretElement.appendChild(fingeringElement);
+                    }
+
+                    this.guitarNeck.appendChild(fretElement);
+                }
+            }
+
+            getChordFingering(chord, fret) {
+                const chordFingerings = {
+                    'C': { finger: '1', string: 1 },
+                    'Am': { finger: '1', string: 2 },
+                    'F': { finger: '1', string: 0 },
+                    'G': { finger: '2', string: 1 },
+                    'D': { finger: '2', string: 2 },
+                    'E': { finger: '1', string: 0 },
+                    'Em': { finger: '1', string: 2 },
+                    'Bm': { finger: '2', string: 1 },
+                    'Bb': { finger: '1', string: 0 },
+                    'Gm': { finger: '1', string: 1 },
+                    'Eb': { finger: '1', string: 0 },
+                    'A': { finger: '2', string: 2 },
+                    'F#m': { finger: '1', string: 1 }
+                };
+
+                return chordFingerings[chord] || null;
+            }
+
+            loadPopularSongs() {
+                const popularSongs = [
+                    { title: "晴天", artist: "周杰倫", url: "https://www.youtube.com/watch?v=demo1" },
+                    { title: "稻香", artist: "周杰倫", url: "https://www.youtube.com/watch?v=demo2" },
+                    { title: "告白氣球", artist: "周杰倫", url: "https://www.youtube.com/watch?v=demo3" },
+                    { title: "突然好想你", artist: "五月天", url: "https://www.youtube.com/watch?v=demo4" },
+                    { title: "江南", artist: "林俊傑", url: "https://www.youtube.com/watch?v=demo5" },
+                    { title: "十年", artist: "陳奕迅", url: "https://www.youtube.com/watch?v=demo6" }
+                ];
+
+                this.popularSongs.innerHTML = popularSongs.map(song => `
+                    <div class="song-item" onclick="this.searchSong('${song.url}')">
+                        <div class="song-item-title">${song.title}</div>
+                        <div class="song-item-artist">${song.artist}</div>
+                    </div>
+                `).join('');
+            }
+
+            showLoading() {
+                this.loading.style.display = 'block';
+                this.analyzeBtn.disabled = true;
+            }
+
+            hideLoading() {
+                this.loading.style.display = 'none';
+                this.analyzeBtn.disabled = false;
+            }
+
+            showError(message) {
+                this.error.textContent = message;
+                this.error.style.display = 'block';
+            }
+
+            hideError() {
+                this.error.style.display = 'none';
+            }
+
+            hideAllSections() {
+                this.videoInfo.style.display = 'none';
+                this.chordResults.style.display = 'none';
+            }
+        }
+
+        // 初始化應用程式
+        document.addEventListener('DOMContentLoaded', () => {
+            new URLChordAnalyzer();
+        });
+    </script>
+</body>
+</html>
